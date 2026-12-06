@@ -186,13 +186,13 @@ class RequestController
 				? $reflector($this->container->getClassIntance($reflector->getClass()), ...$args)
 				: $reflector(...$args);
 			
-			if (method_exists($response, 'status')) {
+			if ($response && method_exists($response, 'status')) {
 				$response
 					->status(http_response_code());
 			}
 			
 				
-			if (method_exists($response, 'withHeaders')) {
+			if ($response && method_exists($response, 'withHeaders')) {
 				$response->withHeaders(app()->response->getHeaders());
 			}
 

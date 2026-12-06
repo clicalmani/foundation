@@ -27,7 +27,7 @@ class Email
 
     public function send(MailableInterface $mailable, ?string $transport = null, ?Envelope $envelope = null) : void
     {
-        if ($this->to) $mailable->to(...$this->to);
+        $this->applyRecipient($mailable);
 
         if ($transport) {
             $mailer = new Mailer(
@@ -42,11 +42,29 @@ class Email
 
     public function queue(MailableInterface $mailable, ?Envelope $envelope = null) : void
     {
-        if ($this->to) $mailable->to(...$this->to);
+        $this->applyRecipient($mailable);
 
         /** @var \Symfony\Component\Mailer\Mailer */
         $this->mailer = app()->getContainer()->get('mailer');
         $this->mailer->send($mailable, $envelope);
+    }
+
+    /**
+     * Reporte le destinataire sur le mailable. Le nom est omis s'il est null :
+     * le spread d'un tableau à clés nommées passe `name: null` à to().
+     */
+    private function applyRecipient(MailableInterface $mailable) : void
+    {
+        if (!$this->to) return;
+
+        $email = $this->to['email'];
+        $name = $this->to['name'];
+
+        if (is_array($email) || null === $name) {
+            $mailable->to($email);
+        } else {
+            $mailable->to($email, $name);
+        }
     }
 
     public function later(int $delay) : static

@@ -15,7 +15,7 @@ use Clicalmani\Database\Factory\Models\ScopeInterface;
  * @method static \Clicalmani\Core\Collection\CollectionInterface filter(array $exclude = [], array $options = []) Filter the query result by using the request parameters.
  * @method static \Clicalmani\Database\Factory\FactoryInterface seed() Override: Create a seed for the model.
  * @method static \Clicalmani\Database\Factory\Models\ModelInterface on(?string $connection = null) Switch model connection.
- * @method static static|null where(mixed ...$args) Add a where clause to the query. 
+ * @method static static where(mixed ...$args) Add a where clause to the query. 
  */
 abstract class Model extends \Clicalmani\Database\Factory\Models\Elegant
 {

@@ -2,6 +2,7 @@
 
 namespace Clicalmani\Core\Mail;
 
+use Override;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Mime\Address;
 
@@ -172,6 +173,24 @@ abstract class Mailable extends TemplatedEmail implements MailableInterface
             $this->built = true;
             $this->build();
         }
+        return $this;
+    }
+
+    public function replyTo(Address|string|array ...$addresses): static
+    {
+        parent::replyTo(...$this->normalizeAddresses($addresses));
+        return $this;
+    }
+
+    public function cc(Address|string|array ...$addresses): static
+    {
+        parent::cc(...$this->normalizeAddresses($addresses));
+        return $this;
+    }
+
+    public function bcc(Address|string|array ...$addresses): static
+    {
+        parent::bcc(...$this->normalizeAddresses($addresses));
         return $this;
     }
 

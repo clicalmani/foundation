@@ -945,6 +945,13 @@ if (! function_exists('event')) {
     }
 }
 
+if (! function_exists('bus')) {
+    function bus(): \Symfony\Component\Messenger\MessageBusInterface
+    {
+        return container()->get('messenger');
+    }
+}
+
 if (! function_exists('enc')) {
     /**
      * Encryption provider
