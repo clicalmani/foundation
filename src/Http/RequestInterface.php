@@ -387,6 +387,8 @@ interface RequestInterface extends \Psr\Http\Message\ServerRequestInterface
 
     public function file(string $name) : FileInterface|CollectionInterface|null;
 
+    public function hasFile(string $name) : bool;
+
     /**
      * Get the client's IP address.
      * 

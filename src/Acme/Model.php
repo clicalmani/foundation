@@ -40,6 +40,10 @@ abstract class Model extends \Clicalmani\Database\Factory\Models\Elegant
     public function __call($name, $arguments)
     {
         if (static::isScope($name)) {
+            if ($this->isEmittingEvent()) {
+                return static::callScope($name, $arguments);
+            }
+
             $class = static::getScopeClass($name);
             /** @var ScopeInterface */
             $scope = new $class(...$arguments);

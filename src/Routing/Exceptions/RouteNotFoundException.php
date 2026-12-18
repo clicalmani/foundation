@@ -24,7 +24,7 @@ class RouteNotFoundException extends \Exception
 		/**
 		 * Render response
 		 */
-		else { 
+		else {
 			response()->notFound();
 		}
 	}

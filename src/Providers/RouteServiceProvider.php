@@ -231,7 +231,7 @@ class RouteServiceProvider extends ServiceProvider
     public static function fireTPS(?\Clicalmani\Routing\Route $route): void
     {
         foreach (self::getProvidedTPS() as $name => $serviceClass) {
-            if (!in_array($name, ['redirect', 'maintenance'])) continue;
+            if (!in_array($name, ['redirect', 301, 302, 303, 307, 308])) continue;
             
             if (!is_subclass_of($serviceClass, \Clicalmani\Core\Http\Redirectable::class)) {
                 throw new \LogicException('TPS service class must implement Redirectable interface: ' . $serviceClass);
@@ -239,6 +239,37 @@ class RouteServiceProvider extends ServiceProvider
             
             self::resolveService($name, $serviceClass, $route);
         }
+    }
+
+    public static function fireStatusRedirect(
+        int $status,
+        \Clicalmani\Routing\Route|false|null $route = null
+    ): bool {
+        $tps = Config::bootstrap('tps') ?? [];
+
+        $serviceClass = $tps[$status] ?? $tps[(string) $status] ?? null;
+
+        if (null === $serviceClass) {
+            return false;
+        }
+
+        if (!is_subclass_of($serviceClass, \Clicalmani\Core\Http\Redirectable::class)) {
+            throw new \LogicException(
+                'TPS service class must implement Redirectable interface: ' . $serviceClass
+            );
+        }
+
+        if (null === $route) {
+            $route = \Clicalmani\Routing\Registry::currentRoute() ?: false;
+        }
+
+        /** @var \Clicalmani\Core\Providers\RouteService $service */
+        $service = new $serviceClass($route);
+        $service->redirect();
+        
+        app()->response = $service->getResponse();
+
+        return true;
     }
 
     /**

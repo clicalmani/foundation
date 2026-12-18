@@ -25,6 +25,9 @@ class Redirect extends Response implements RedirectInterface
 
     public function __construct(string $uri = '/', int $status = 302)
     {
+        parent::__construct('', $status);
+        
+        $this->body = new NonBufferedBody;
         $this->uri = $uri;
 
         $this->status = $this->filterStatus($status);
@@ -86,17 +89,36 @@ class Redirect extends Response implements RedirectInterface
 
     public function back(): RedirectInterface
     {
-        if (NULL !== $uri = \Clicalmani\Core\Providers\Config\RedirectService::traceBack()) {
+        // 1. Referer de la requête (même origine uniquement)
+        if (null !== $referer = request()->header('Referer')) {
+            $parts = parse_url($referer);
+            $host  = request()->header('Host');
+
+            if (isset($parts['host'])
+                && $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '') === $host) {
+                $this->uri = $parts['path'] ?? '/';
+
+                if (isset($parts['query'])) {
+                    $this->uri .= '?' . $parts['query'];
+                }
+
+                return $this;
+            }
+        }
+
+        // 2. Repli : dernière trace de navigation
+        if (null !== $uri = \Clicalmani\Core\Providers\Config\RedirectService::traceBack()) {
             $this->uri = $uri;
             return $this;
         }
 
+        // 3. Repli : route courante si GET
         $route = Registry::currentRoute();
-        
+
         if ($route->isGettable()) {
             $this->uri = $route->uri;
             $parameters = [];
-            
+
             /** @var \Clicalmani\Routing\Segment */
             foreach ($route as $segment) {
                 $parameters[$segment->name] = $segment->value;
@@ -104,7 +126,7 @@ class Redirect extends Response implements RedirectInterface
 
             $this->uri = route($this->uri, ...$parameters);
         }
-        
+
         return $this;
     }
 
@@ -141,7 +163,7 @@ class Redirect extends Response implements RedirectInterface
     public function __toString()
     {
         $uri = $this->uri === '' ? '/' : $this->uri;
-
+        
         if (!str_starts_with($uri, '/') && !str_starts_with($uri, 'http')) {
             $uri = '/' . $uri;
         }

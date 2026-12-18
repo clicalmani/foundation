@@ -65,11 +65,19 @@ class InjectRequest extends InjectionLocator
 		if (method_exists($request, 'messages')) {
 			$messages = $request->messages();  // Set custom error messages
 			$sigs = $request->getSignatures();
-			
-			foreach ($messages as $field => $message) {
-				if (isset($sigs[$field])) {
-					$sigs[$field] .= '|message:' . $message;
-				}
+
+			$nestedMessages = [];
+
+			foreach ($messages as $key => $message) {
+				$pos = strrpos($key, '.');
+				$field = substr($key, 0, $pos);
+				$rule = substr($key, $pos + 1);
+
+				$nestedMessages[$field][$rule] = $message;
+			}
+
+			foreach ($nestedMessages as $param => $msg) {
+				$sigs[$param] .= '|message:' . json_encode($msg);
 			}
 			
 			$request->setSignatures($sigs);

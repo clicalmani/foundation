@@ -2,7 +2,9 @@
 namespace Clicalmani\Core\Http;
 
 use Clicalmani\Core\Exceptions\ResourceNotFoundException;
+use Clicalmani\Core\Providers\RouteServiceProvider;
 use Clicalmani\Core\Support\Facades\Route;
+use Clicalmani\Core\Support\Facades\Config;
 use Clicalmani\Psr\Header;
 use Clicalmani\Psr\NonBufferedBody;
 use Clicalmani\Psr\Stream;
@@ -44,6 +46,11 @@ class Response extends \Clicalmani\Psr\Response implements ResponseInterface
     public function sendStatus(?int $code = null)
     {
         $this->setReponseCode($this->status = $code ?: $this->status);
+
+        if (array_key_exists($code, Config::bootstrap('tps') ?? [])) {
+            RouteServiceProvider::fireStatusRedirect($code);
+            die(app()->response);
+        }
         
         if (Route::isApi()) 
             $this->sendBody(
@@ -94,46 +101,50 @@ class Response extends \Clicalmani\Psr\Response implements ResponseInterface
             if ( ! defined('TEST_ENV') ) $this->body->write($content);
             else $this->body->setContents($content);
         } elseif ($this->body instanceof \Clicalmani\Psr\Stream) {
-
-            $size = $this->body->getSize();
-            $length = $size;
-
-            if (isset($_SERVER['HTTP_RANGE'])) {
-                $range = $_SERVER['HTTP_RANGE'];
-                $range = str_replace('bytes=', '', $range);
-                $range = explode('-', $range);
-                $range = array_map('intval', $range);
-                $length = $range[1] - $range[0] + 1;
-
-                $this->header('Accept-Ranges', 'bytes')
-                    ->header('Content-Range', sprintf('bytes %d-%d/%d', $range[0], $range[1], $this->body->getSize()))
-                    ->header('Content-Length', $length)
-                    ->status(206);
-            }
-
-            $ini_limit = ini_get('memory_limit');
-            $unit = strtoupper(substr($ini_limit, -1));
-    
-            $memory_limit = (int) $ini_limit * match ( $unit ) {
-                'B' => 1,
-                'K' => 1024,
-                'M' => 1024 * 1024,
-                'G' => 1024 * 1024 * 1024,
-                'T' => 1024 * 1024 * 1024 * 1024,
-                'P' => 1024 * 1024 * 1024 * 1024 * 1024,
-                'E' => 1024 * 1024 * 1024 * 1024 * 1024 * 1024,
-                'Z' => 1024 * 1024 * 1024 * 1024 * 1024 * 1024 * 1024,
-                'Y' => 1024 * 1024 * 1024 * 1024 * 1024 * 1024 * 1024 * 1024,
-                default => 0
-            };
             
-            if ($length > $memory_limit) {
-                $this->body->rewind();
-                while (! $this->body->eof()) {
-                    echo $this->body->read($memory_limit);
-                }
+            if (null !== $content && '' !== $content) {
+                echo $content;
             } else {
-                echo $this->body->read($length);
+                $size = $this->body->getSize();
+                $length = $size;
+
+                if (isset($_SERVER['HTTP_RANGE'])) {
+                    $range = $_SERVER['HTTP_RANGE'];
+                    $range = str_replace('bytes=', '', $range);
+                    $range = explode('-', $range);
+                    $range = array_map('intval', $range);
+                    $length = $range[1] - $range[0] + 1;
+
+                    $this->header('Accept-Ranges', 'bytes')
+                        ->header('Content-Range', sprintf('bytes %d-%d/%d', $range[0], $range[1], $this->body->getSize()))
+                        ->header('Content-Length', $length)
+                        ->status(206);
+                }
+
+                $ini_limit = ini_get('memory_limit');
+                $unit = strtoupper(substr($ini_limit, -1));
+        
+                $memory_limit = (int) $ini_limit * match ( $unit ) {
+                    'B' => 1,
+                    'K' => 1024,
+                    'M' => 1024 * 1024,
+                    'G' => 1024 * 1024 * 1024,
+                    'T' => 1024 * 1024 * 1024 * 1024,
+                    'P' => 1024 * 1024 * 1024 * 1024 * 1024,
+                    'E' => 1024 * 1024 * 1024 * 1024 * 1024 * 1024,
+                    'Z' => 1024 * 1024 * 1024 * 1024 * 1024 * 1024 * 1024,
+                    'Y' => 1024 * 1024 * 1024 * 1024 * 1024 * 1024 * 1024 * 1024,
+                    default => 0
+                };
+                
+                if ($length > $memory_limit) {
+                    $this->body->rewind();
+                    while (! $this->body->eof()) {
+                        echo $this->body->read($memory_limit);
+                    }
+                } else {
+                    echo $this->body->read($length);
+                }
             }
         }
         

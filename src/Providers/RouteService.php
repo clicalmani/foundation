@@ -51,7 +51,7 @@ abstract class RouteService implements Redirectable
 
         if (isset($this->routeName)) {
             /** @var Route */
-            $route = $route = \Clicalmani\Core\Support\Facades\Route::findByName($this->routeName);
+            $route = \Clicalmani\Core\Support\Facades\Route::findByName($this->routeName);
             /** @var \Clicalmani\Core\Http\ResponseInterface */
             $this->response = call_user_func($route->action);
         }
