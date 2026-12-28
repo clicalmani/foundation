@@ -132,7 +132,7 @@ class Redirect extends Response implements RedirectInterface
 
     public function route(mixed ...$args) : RedirectInterface
     {
-        $this->uri = route( ...$args );
+        $this->uri = route( ...$args ) ?? '/';
         return $this;
     }
 
